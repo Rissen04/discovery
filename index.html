@@ -1,7 +1,119 @@
-import random
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>名探偵コナン エピソード診断</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .quiz-container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 1.5rem;
+            color: #1a365d;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #3182ce;
+            padding-bottom: 10px;
+        }
+        .progress {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-bottom: 10px;
+        }
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin: 20px 0;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        button {
+            padding: 12px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-yes {
+            background-color: #3182ce;
+            color: white;
+        }
+        .btn-yes:hover { background-color: #2b6cb0; }
+        .btn-no {
+            background-color: #e53e3e;
+            color: white;
+        }
+        .btn-no:hover { background-color: #c53030; }
+        .result-title {
+            font-size: 1.1rem;
+            color: #4a5568;
+        }
+        .result-name {
+            font-size: 1.6rem;
+            color: #2b6cb0;
+            font-weight: bold;
+            margin: 20px 0;
+            background-color: #ebf8ff;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px dashed #63b3ed;
+        }
+        .btn-restart {
+            background-color: #4a5568;
+            color: white;
+            padding: 10px 25px;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
 
-# PDFに掲載されているエピソードの一覧とその属性（タグ）を定義
-EPISODES = [
+<div class="quiz-container">
+    <h1>探偵コナン エピソード推薦診断</h1>
+    <div id="quiz-section">
+        <div class="progress" id="progress">Q 1 / 10</div>
+        <div class="question-text" id="question-text">質問を読み込んでいます...</div>
+        <div class="btn-group">
+            <button class="btn-yes" onclick="answer(true)">はい</button>
+            <button class="btn-no" onclick="answer(false)">いいえ</button>
+        </div>
+    </div>
+    <div id="result-section" style="display: none;">
+        <div class="result-title">あなたにオススメの最高のエピソードは……</div>
+        <div class="result-name" id="recommended-episode">エピソード名</div>
+        <button class="btn-restart" onclick="restart()">もう一度診断する</button>
+    </div>
+</div>
+
+<script>
+// エピソードデータ
+const EPISODES = [
     {"name": "社長令嬢誘拐事件", "tags": ["routine"]},
     {"name": "アイドル密室殺人事件", "tags": ["routine"]},
     {"name": "赤鬼村火祭殺人事件", "tags": ["routine"]},
@@ -58,63 +170,90 @@ EPISODES = [
     {"name": "紅の修学旅行", "tags": ["love_romance", "heiji"]},
     {"name": "17年前の真相", "tags": ["black_organization"]},
     {"name": "キッドVS白馬 青の玉座", "tags": ["kid"]}
-]
+];
 
-# 10回の質問のリスト（インデックス、質問文、影響するタグ）
-QUESTIONS = [
-    (1, "コナン本編の核心に迫る「黒の組織」が絡む話が好きですか？", "black_organization"),
-    (2, "神出鬼没な大泥棒「怪盗キッド」の華麗なトリックが見たいですか？", "kid"),
-    (3, "熱い関西弁の探偵「服部平次」が活躍する話が好きですか？", "heiji"),
-    (4, "少年探偵団（歩美・光彦・元太・灰原）がみんなで頑張るお話が好きですか？", "detective_boys"),
-    (5, "新一と蘭、あるいは警察内などの「ラブコメ（恋愛要素）」にキュンとしたいですか？", "love_romance"),
-    (6, "高木刑事や佐藤刑事など、警視庁の「警察関係者」がメインの事件が好きですか？", "police"),
-    (7, "特別なキャラクターの登場よりも、純粋でハラハラする「本格推理・日常事件」を楽しみたいですか？", "routine"),
-    (8, "ハッピーエンドだけでなく、少し切ない余韻が残る名作（「月光」など）に興味がありますか？", "routine"),
-    (9, "アニメでも数回にわたって放送されたような、スケールの大きい長編エピソードが好きですか？", "black_organization"),
-    (10, "幼少期の思い出や、過去の因縁が明らかになるエピソードが見たいですか？", "love_romance")
-]
+// 10の質問
+const QUESTIONS = [
+    {"text": "コナン本編の核心に迫る「黒の組織」が絡む話が好きですか？", "tag": "black_organization"},
+    {"text": "神出鬼没な大泥棒「怪盗キッド」の華麗なトリックが見たいですか？", "tag": "kid"},
+    {"text": "熱い関西弁の探偵「服部平次」が活躍する話が好きですか？", "tag": "heiji"},
+    {"text": "少年探偵団（歩美・光彦・元太・灰原）がみんなで頑張るお話が好きですか？", "tag": "detective_boys"},
+    {"text": "新一と蘭、あるいは警察内などの「ラブコメ（恋愛要素）」にキュンとしたいですか？", "tag": "love_romance"},
+    {"text": "高木刑事や佐藤刑事など、警視庁の「警察関係者」がメインの事件が好きですか？", "tag": "police"},
+    {"text": "特別なキャラクターの登場よりも、純粋でハラハラする「本格推理・日常事件」を楽しみたいですか？", "tag": "routine"},
+    {"text": "ハッピーエンドだけでなく、少し切ない余韻が残る名作（「月光」など）に興味がありますか？", "tag": "routine"},
+    {"text": "アニメでも数回にわたって放送されたような、スケールの大きい長編エピソードが好きですか？", "tag": "black_organization"},
+    {"text": "幼少期の思い出や、過去の因縁が明らかになるエピソードが見たいですか？", "tag": "love_romance"}
+];
 
-def run_diagnostic():
-    print("==================================================")
-    print(" 探偵コナン エピソード推薦 10の質問クエスチョン ")
-    print("==================================================")
-    print("『はい』なら『y』を、『いいえ』なら『n』を入力してください。\n")
-    
-    # スコア初期化
-    scores = {episode["name"]: 0 for episode in EPISODES}
-    
-    # 10回の質問を実行
-    for num, text, tag in QUESTIONS:
-        while True:
-            ans = input(f"Q{num}. {text} (y/n): ").strip().lower()
-            if ans in ['y', 'n']:
-                break
-            print("無効な入力です。'y' または 'n' で答えてください。")
-        
-        # YESの場合、該当するタグを持つエピソードのスコアを＋1
-        if ans == 'y':
-            for episode in EPISODES:
-                if tag in episode["tags"]:
-                    scores[episode["name"]] += 1
-        # NOの場合、該当するタグを持つエピソードのスコアを-1（ミスマッチを減らす）
-        else:
-            for episode in EPISODES:
-                if tag in episode["tags"]:
-                    scores[episode["name"]] -= 1
+let currentIdx = 0;
+let scores = {};
 
-    # 最高得点のエピソードを抽出
-    max_score = max(scores.values())
-    recommended_candidates = [name for name, score in scores.items() if score == max_score]
-    
-    # 同率1位がある場合はランダムで1つ選択
-    final_recommendation = random.choice(recommended_candidates)
-    
-    print("\n--------------------------------------------------")
-    print("【診断結果】")
-    print(f"あなたにオススメの名探偵コナン最高のエピソードは……")
-    print(f"🌟 『 {final_recommendation} 』 です！ 🌟")
-    print("--------------------------------------------------")
-    print("ぜひチェックしてみてくださいね！")
+// スコア初期化
+function initScores() {
+    EPISODES.forEach(ep => { scores[ep.name] = 0; });
+}
 
-if __name__ == "__main__":
-    run_diagnostic()
+// 質問の表示
+function showQuestion() {
+    if (currentIdx < QUESTIONS.length) {
+        document.getElementById("progress").innerText = `Q ${currentIdx + 1} / 10`;
+        document.getElementById("question-text").innerText = QUESTIONS[currentIdx].text;
+    } else {
+        showResult();
+    }
+}
+
+// 回答の処理
+function answer(isYes) {
+    let currentTag = QUESTIONS[currentIdx].tag;
+    
+    EPISODES.forEach(ep => {
+        if (ep.tags.includes(currentTag)) {
+            scores[ep.name] += isYes ? 1 : -1;
+        }
+    });
+    
+    currentIdx++;
+    showQuestion();
+}
+
+// 結果発表
+function showResult() {
+    document.getElementById("quiz-section").style.display = "none";
+    document.getElementById("result-section").style.display = "block";
+    
+    // 最高得点を算出
+    let maxScore = -Infinity;
+    let highScorers = [];
+    
+    for (let name in scores) {
+        if (scores[name] > maxScore) {
+            maxScore = scores[name];
+            highScorers = [name];
+        } else if (scores[name] === maxScore) {
+            highScorers.push(name);
+        }
+    }
+    
+    // 同率首位からランダムで1つ選出
+    let recommended = highScorers[Math.floor(Math.random() * highScorers.length)];
+    document.getElementById("recommended-episode").innerText = `『 ${recommended} 』`;
+}
+
+// リスタート
+function restart() {
+    currentIdx = 0;
+    initScores();
+    document.getElementById("quiz-section").style.display = "block";
+    document.getElementById("result-section").style.display = "none";
+    showQuestion();
+}
+
+// 起動
+initScores();
+showQuestion();
+</script>
+
+</body>
+</html>
